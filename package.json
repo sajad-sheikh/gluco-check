@@ -1,0 +1,10 @@
+{
+  "name": "aura-glucose-app",
+  "version": "1.0.0",
+  "description": "Premium Blood Sugar Monitoring App",
+  "main": "index.html",
+  "scripts": {
+    "start": "npx -y serve -s -l $PORT"
+  },
+  "dependencies": {}
+}

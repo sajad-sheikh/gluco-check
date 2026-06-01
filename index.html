@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>AURA Glucose - Premium Blood Sugar Monitoring</title>
+  <meta name="description" content="A beautiful and intuitive mobile blood glucose tracking application for families. Manage trends, calculate HbA1c, search glycemic foods, and export medical reports.">
+  
+  <!-- Favicon -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><circle cx=%2250%22 cy=%2250%22 r=%2245%22 fill=%22%2310B981%22/><path d=%22M35 50 L45 60 L65 40%22 fill=%22none%22 stroke=%22white%22 stroke-width=%228%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/></svg>">
+  
+  <!-- CSS Stylesheet -->
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- ==================== MAIN MOBILE CONTAINER Shell ==================== -->
+  <main id="app-container">
+    
+    <!-- --- TOP NAVIGATION/HEADER HEADER BAR --- -->
+    <header style="padding: 20px 20px 0 20px; flex-shrink: 0;">
+      <div class="header-bar">
+        <div>
+          <h2 id="dashboard-greeting" class="title-sub">Good Morning</h2>
+          <h1 class="title-main" style="font-size: 22px; font-weight: 800;">Aura Glucose</h1>
+        </div>
+        
+        <!-- Active Profile Picker Display -->
+        <div id="profile-pill-trigger" class="profile-pill">
+          <div id="profile-indicator-char" class="profile-avatar">S</div>
+          <div id="profile-indicator-name" class="profile-name">Self</div>
+          <svg style="width: 14px; height: 14px; stroke: var(--text-color); stroke-width: 2.5; fill: none;" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+          </svg>
+        </div>
+      </div>
+    </header>
+
+    <!-- --- SINGLE PAGE SPA VIEW CONTROLLER --- -->
+    <section class="view-container">
+
+      <!-- ==================== VIEW 1: DASHBOARD ==================== -->
+      <div id="view-dashboard" class="view active">
+        <!-- Metrics Summary Grid -->
+        <div class="metrics-grid">
+          
+          <!-- Latest Reading Card -->
+          <div class="card metric-card">
+            <div class="metric-label">Latest Log</div>
+            <div class="metric-value">
+              <span id="metric-latest-val">110</span>
+              <span id="metric-latest-unit" class="metric-unit">mg/dL</span>
+            </div>
+            <div style="margin-top: 8px; display: flex; justify-content: space-between; align-items: center; width: 100%;">
+              <span id="metric-latest-meta" class="metric-unit" style="font-size: 10px;">Fasting • 1h ago</span>
+              <span id="metric-latest-badge" class="status-pill bg-normal">Normal</span>
+            </div>
+          </div>
+          
+          <!-- Average Reading Card -->
+          <div class="card metric-card">
+            <div class="metric-label">Average (Overall)</div>
+            <div class="metric-value">
+              <span id="metric-avg-val">106</span>
+              <span class="metric-unit">mg/dL</span>
+            </div>
+            <div class="metric-footer" style="color: var(--color-green);">
+              <svg style="width: 14px; height: 14px; fill: none; stroke: currentColor;" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span>Good Mean Control</span>
+            </div>
+          </div>
+          
+          <!-- Estimated HbA1c Card -->
+          <div class="card metric-card">
+            <div class="metric-label">Estimated HbA1c</div>
+            <div class="metric-value text-normal" id="metric-hba1c-val">5.7%</div>
+            <div id="metric-hba1c-desc" class="metric-footer" style="font-size: 10px;">Normal Range</div>
+          </div>
+          
+          <!-- Trend Directional Card -->
+          <div class="card metric-card">
+            <div class="metric-label">Glycemic Trend</div>
+            <div id="metric-trend-val" class="metric-value text-normal">Stable</div>
+            <div id="metric-trend-desc" class="metric-footer" style="font-size: 10px;">Awaiting readings</div>
+          </div>
+        </div>
+
+        <!-- Dynamic Abnormal Glucose Alerts Banner -->
+        <div id="dashboard-alerts-container"></div>
+
+        <!-- Visual Analytics Trend Graph -->
+        <div class="card" style="padding: 16px 14px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <h3 style="font-size: 15px; font-weight: 700;">Glucose Trend (10 logs)</h3>
+            <span style="font-size: 11px; color: var(--color-green); font-weight: 600; display: flex; align-items: center; gap: 4px;">
+              <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--color-green);"></span>
+              Target Zone (70-140)
+            </span>
+          </div>
+          <div id="dashboard-trend-chart" style="width: 100%; height: auto;"></div>
+        </div>
+
+        <!-- Recent Logs Section Header -->
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 24px; margin-bottom: 12px; padding: 0 4px;">
+          <h3 style="font-size: 15px; font-weight: 700;">Recent Logged Readings</h3>
+          <button style="background: none; border: none; color: var(--color-green-dark); font-size: 13px; font-weight: 700; cursor: pointer;" onclick="showView('history')">View Logbook</button>
+        </div>
+        
+        <!-- Recent Logs Container List -->
+        <div id="dashboard-recent-logs"></div>
+      </div>
+
+      <!-- ==================== VIEW 2: LOGBOOK HISTORY ==================== -->
+      <div id="view-history" class="view">
+        <h2 style="font-size: 20px; font-weight: 800; margin-bottom: 16px;">Glycemic Logbook</h2>
+        
+        <!-- Filter Tools Bar -->
+        <div class="card" style="padding: 16px; margin-bottom: 16px;">
+          
+          <!-- Search input box -->
+          <div class="search-container">
+            <svg class="search-icon" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <input type="search" id="history-search" class="form-input search-input" placeholder="Search reading notes...">
+          </div>
+
+          <!-- Date Filters Segment -->
+          <div class="form-group" style="margin-bottom: 12px;">
+            <label class="form-label" style="font-size:10.5px; margin-bottom:6px;">Time Window Range</label>
+            <div class="segment-container">
+              <button class="segment-btn history-date-filter" data-days="7">7 Days</button>
+              <button class="segment-btn history-date-filter active" data-days="30">30 Days</button>
+              <button class="segment-btn history-date-filter" data-days="90">90 Days</button>
+              <button class="segment-btn history-date-filter" data-days="All">All Time</button>
+            </div>
+          </div>
+          
+          <!-- Type Filter Tabs Category pills -->
+          <div class="form-label" style="font-size:10.5px; margin-bottom:6px;">Retest Classification</div>
+          <div id="history-type-filters" class="category-scroll" style="margin-bottom: 0;"></div>
+        </div>
+
+        <!-- Rendered History logs -->
+        <div id="history-logs-container"></div>
+      </div>
+
+      <!-- ==================== VIEW 3: GRAPH ANALYTICS ==================== -->
+      <div id="view-analytics" class="view">
+        <h2 style="font-size: 20px; font-weight: 800; margin-bottom: 16px;">Detailed Analytics</h2>
+
+        <!-- Timeframe tab bars -->
+        <div class="segment-container" style="margin-bottom: 16px;">
+          <button class="segment-btn analytics-date-filter" data-days="7">Last 7 Days</button>
+          <button class="segment-btn analytics-date-filter active" data-days="30">Last 30 Days</button>
+          <button class="segment-btn analytics-date-filter" data-days="All">Full History</button>
+        </div>
+
+        <!-- Chart 1: Donut Breakdown -->
+        <div class="card">
+          <h3 style="font-size: 15px; font-weight: 700; margin-bottom: 12px;">Target Range Distribution</h3>
+          <div style="display: flex; align-items: center; gap: 16px;">
+            <div id="analytics-donut-chart" style="width: 140px; height: 140px; flex-shrink:0;"></div>
+            
+            <!-- Donut Legend Details -->
+            <div style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 600; width: 100%;">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="display:flex; align-items:center; gap:6px;"><span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:var(--color-green);"></span>Normal</span>
+                <span style="color:var(--text-secondary);">70 - 140 mg/dL</span>
+              </div>
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="display:flex; align-items:center; gap:6px;"><span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:var(--color-yellow);"></span>Elevated</span>
+                <span style="color:var(--text-secondary);">141 - 199 mg/dL</span>
+              </div>
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="display:flex; align-items:center; gap:6px;"><span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:var(--color-red);"></span>High Risk</span>
+                <span style="color:var(--text-secondary);">&gt; 200 mg/dL</span>
+              </div>
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="display:flex; align-items:center; gap:6px;"><span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:var(--color-blue);"></span>Low (Hypo)</span>
+                <span style="color:var(--text-secondary);">&lt; 70 mg/dL</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Chart 2: Hourly Scatter Plot -->
+        <div class="card">
+          <h3 style="font-size: 15px; font-weight: 700; margin-bottom: 4px;">Time of Day Analysis</h3>
+          <p style="font-size: 11px; color: var(--text-secondary); margin-bottom: 12px;">Isolate peak glucose timings throughout the 24-hour cycle.</p>
+          <div id="analytics-scatter-chart" style="width: 100%; height: auto;"></div>
+        </div>
+
+        <!-- Dynamic Insights recommendation card -->
+        <div class="card" id="analytics-insights-card" style="padding: 20px;"></div>
+      </div>
+
+      <!-- ==================== VIEW 4: NUTRITION LOOKUP ==================== -->
+      <div id="view-food" class="view">
+        <h2 style="font-size: 20px; font-weight: 800; margin-bottom: 16px;">Glycemic Food Assistant</h2>
+
+        <!-- Search tools inputs -->
+        <div class="search-container">
+          <svg class="search-icon" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+          <input type="search" id="food-search-input" class="form-input search-input" placeholder="Search foods (e.g. apple, rice, burgers)...">
+        </div>
+
+        <!-- Categories horizontal scrolls -->
+        <div id="food-category-filters" class="category-scroll"></div>
+
+        <!-- Food List cards container -->
+        <div id="food-list-container"></div>
+      </div>
+
+      <!-- ==================== VIEW 5: CLINICAL REPORTS ==================== -->
+      <div id="view-reports" class="view">
+        <h2 style="font-size: 20px; font-weight: 800; margin-bottom: 4px;">Clinical Report</h2>
+        <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 16px;">Compile and export detailed medical tables for your physician.</p>
+
+        <!-- Configuration Picker -->
+        <div class="card" style="padding: 16px;">
+          <form id="report-filter-form">
+            <div class="date-picker-row">
+              <div>
+                <label class="form-label" style="font-size:10px;">Start Date</label>
+                <input type="date" id="report-start-date" class="form-input" style="padding: 10px 12px; font-size:13px;">
+              </div>
+              <div>
+                <label class="form-label" style="font-size:10px;">End Date</label>
+                <input type="date" id="report-end-date" class="form-input" style="padding: 10px 12px; font-size:13px;">
+              </div>
+            </div>
+          </form>
+          
+          <button id="report-export-btn" class="btn-primary">
+            <svg style="width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2;" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+            </svg>
+            Print & Export PDF Report
+          </button>
+        </div>
+
+        <!-- Print-styled Document Preview -->
+        <div class="card" style="padding: 0; overflow: hidden; border: 1px solid var(--border-color);">
+          <div style="background: var(--border-color); padding: 10px 16px; font-size: 11.5px; font-weight: 700; display:flex; justify-content:space-between; align-items:center;">
+            <span>DOCTOR PDF PREVIEW</span>
+            <span style="font-size:9.5px; color:var(--text-secondary);">Scales to A4 Print</span>
+          </div>
+          <div style="padding: 10px; overflow-x: auto;">
+            <div id="report-card-preview" style="transform: scale(0.85); transform-origin: top left; width: 117%; height: 500px; overflow-y: auto; background: white; border-radius: 8px; border: 1px solid #ddd; color: black;">
+              <!-- Document populated by report.js -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== VIEW 6: SETTINGS ==================== -->
+      <div id="view-settings" class="view">
+        <h2 style="font-size: 20px; font-weight: 800; margin-bottom: 16px;">App Settings</h2>
+
+        <!-- Active unit configuration -->
+        <div class="card">
+          <h3 style="font-size: 15px; font-weight: 700; margin-bottom: 6px;">Preferred Display Units</h3>
+          <p style="font-size: 11.5px; color: var(--text-secondary); margin-bottom: 14px;">Select default unit for active profile. Readings will automatically convert.</p>
+          <div class="segment-container">
+            <button id="settings-unit-mgdl" class="segment-btn">mg/dL (USA/Asia)</button>
+            <button id="settings-unit-mmol" class="segment-btn">mmol/L (UK/Europe)</button>
+          </div>
+        </div>
+
+        <!-- Profiles Manager block -->
+        <div class="card" id="settings-profile-section">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 12px;">
+            <h3 style="font-size: 15px; font-weight: 700;">Family Member Profiles</h3>
+            <button id="settings-new-profile-btn" style="background:none; border:none; color:var(--color-green-dark); font-size:12.5px; font-weight:700; cursor:pointer;">+ Create Profile</button>
+          </div>
+          <div id="settings-profiles-list"></div>
+        </div>
+
+        <!-- Visual preferences: Theme Toggle -->
+        <div class="card" style="display: flex; justify-content: space-between; align-items: center; padding: 18px 20px;">
+          <div>
+            <h3 style="font-size: 15px; font-weight: 700; margin-bottom: 2px;">Dark Theme Mode</h3>
+            <p style="font-size: 11.5px; color: var(--text-secondary);">Reduces screen glare for night logging.</p>
+          </div>
+          
+          <!-- Custom Slider Toggle Switch -->
+          <label style="position: relative; display: inline-block; width: 44px; height: 24px;">
+            <input type="checkbox" id="settings-theme-switch" style="opacity: 0; width: 0; height: 0;">
+            <span style="position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: var(--border-color); transition: .3s; border-radius: 34px; border: var(--card-border);"></span>
+            <span style="position: absolute; content: ''; height: 16px; width: 16px; left: 4px; bottom: 3.5px; background-color: white; transition: .3s; border-radius: 50%; box-shadow:0 1px 4px rgba(0,0,0,0.2);"></span>
+          </label>
+          <style>
+            input:checked + span { background-color: var(--color-green) !important; }
+            input:checked + span + span { transform: translateX(20px); }
+          </style>
+        </div>
+
+        <!-- Database admin actions -->
+        <div class="card" style="padding: 20px;">
+          <h3 style="font-size: 15px; font-weight: 700; margin-bottom: 12px;">Database Operations</h3>
+          <div class="btn-row">
+            <button id="settings-demo-data-btn" class="btn-secondary">Reset & Load Demo</button>
+            <button id="settings-clear-data-btn" class="btn-secondary btn-danger">Wipe Local Database</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- --- APP FIXED BOTTOM NAVBAR --- -->
+    <nav id="bottom-navbar">
+      
+      <!-- Nav Dashboard -->
+      <button class="nav-item active" data-target="dashboard">
+        <svg viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+        </svg>
+        <span>Home</span>
+      </button>
+
+      <!-- Nav History Logbook -->
+      <button class="nav-item" data-target="history">
+        <svg viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
+        </svg>
+        <span>History</span>
+      </button>
+
+      <!-- Raised FAB Add Button (Central) -->
+      <button class="nav-item-add" aria-label="Add glucose reading">
+        <svg viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+        </svg>
+      </button>
+
+      <!-- Nav Nutrition Lookups -->
+      <button class="nav-item" data-target="food">
+        <svg viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+        </svg>
+        <span>Nutrition</span>
+      </button>
+
+      <!-- Nav Settings -->
+      <button class="nav-item" data-target="settings">
+        <svg viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+        <span>Settings</span>
+      </button>
+    </nav>
+  </main>
+
+  <!-- ==================== MODAL OVERLAYS CONTROLLERS ==================== -->
+
+  <!-- --- MODAL 1: ADD & EDIT READINGS --- -->
+  <div id="reading-add-modal" class="modal-overlay">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="reading-modal-title" style="font-size:18px; font-weight:800;">Log Reading</h3>
+        <button id="reading-cancel-btn" class="modal-close-btn" aria-label="Close dialog">&times;</button>
+      </div>
+
+      <form id="reading-form">
+        <!-- numerical value input -->
+        <div class="form-group">
+          <label class="form-label">Glucose Level</label>
+          <div class="val-input-container">
+            <input type="number" step="any" id="reading-value-input" class="form-input" placeholder="e.g. 100" required>
+            <span id="reading-unit-label" class="val-input-suffix">mg/dL</span>
+          </div>
+        </div>
+
+        <!-- reading time input -->
+        <div class="form-group">
+          <label class="form-label">Log Time</label>
+          <input type="datetime-local" id="reading-time-input" class="form-input" required>
+        </div>
+
+        <!-- reading type pills segmented -->
+        <div class="form-group">
+          <label class="form-label">Retest Schedule</label>
+          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;">
+            <button type="button" class="segment-btn reading-type-btn active" data-type="Fasting">Fasting</button>
+            <button type="button" class="segment-btn reading-type-btn" data-type="Before Meal">Before Meal</button>
+            <button type="button" class="segment-btn reading-type-btn" data-type="After Meal">After Meal</button>
+            <button type="button" class="segment-btn reading-type-btn" data-type="Bedtime">Bedtime</button>
+            <button type="button" class="segment-btn reading-type-btn" data-type="Random">Random</button>
+          </div>
+        </div>
+
+        <!-- notes comments -->
+        <div class="form-group">
+          <label class="form-label">Insulin / Food Notes</label>
+          <textarea id="reading-notes-input" class="form-textarea" placeholder="e.g. Took 4 units Humalog, ate pizza, felt slightly tired..."></textarea>
+        </div>
+
+        <button type="submit" class="btn-primary" style="margin-top: 10px;">Save Entry Record</button>
+        <button type="button" id="reading-delete-btn" class="btn-primary btn-danger" style="margin-top: 10px; display: none;">Delete Reading</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- --- MODAL 2: FOOD DETAIL SHEET --- -->
+  <div id="food-detail-modal" class="modal-overlay">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div>
+          <h3 id="food-modal-name" style="font-size: 20px; font-weight: 800; margin-bottom: 4px;">Apple</h3>
+          <span id="food-modal-badge" class="status-pill bg-normal">Recommended</span>
+        </div>
+        <button id="food-modal-close" class="modal-close-btn" aria-label="Close dialog">&times;</button>
+      </div>
+
+      <!-- Core metrics GI / GL / Size -->
+      <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 16px;">
+        <div class="card" style="margin-bottom:0; padding:12px 16px;">
+          <div style="font-size:10px; font-weight:700; color:var(--text-secondary); text-transform:uppercase;">Glycemic Index (GI)</div>
+          <div style="font-size:22px; font-weight:800; margin-top:2px;" id="food-modal-gi">39</div>
+          <span style="font-size:9.5px; font-weight:600; color:var(--color-green);">Low Glycemic</span>
+        </div>
+        <div class="card" style="margin-bottom:0; padding:12px 16px;">
+          <div style="font-size:10px; font-weight:700; color:var(--text-secondary); text-transform:uppercase;">Glycemic Load (GL)</div>
+          <div style="font-size:22px; font-weight:800; margin-top:2px;" id="food-modal-gl">5</div>
+          <span style="font-size:9.5px; font-weight:600; color:var(--color-green);">Low Load</span>
+        </div>
+      </div>
+
+      <!-- Meal Guidance limits -->
+      <div class="card" style="padding: 14px 16px; margin-bottom:16px;">
+        <div style="display:flex; justify-content:space-between; margin-bottom:6px; font-size:12.5px;">
+          <span style="color:var(--text-secondary); font-weight:500;">Serving Reference Size:</span>
+          <strong id="food-modal-size">1 Medium (150g)</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-size:12.5px;">
+          <span style="color:var(--text-secondary); font-weight:500;">Suggested Quantity / Meal:</span>
+          <strong id="food-modal-qty" style="color: var(--color-green-dark);">1 Whole Fruit</strong>
+        </div>
+      </div>
+
+      <!-- Nutrition specs -->
+      <div class="modal-section-title">Nutritional Content (Per Serving)</div>
+      <div class="nutrition-grid">
+        <div class="nutrition-pill">
+          <div class="nutrition-val" id="nutr-carbs">19g</div>
+          <div class="nutrition-lbl">Carbs</div>
+        </div>
+        <div class="nutrition-pill">
+          <div class="nutrition-val" id="nutr-fiber">4.4g</div>
+          <div class="nutrition-lbl">Fiber</div>
+        </div>
+        <div class="nutrition-pill">
+          <div class="nutrition-val" id="nutr-protein">0.3g</div>
+          <div class="nutrition-lbl">Protein</div>
+        </div>
+        <div class="nutrition-pill">
+          <div class="nutrition-val" id="nutr-calories">95</div>
+          <div class="nutrition-lbl">kCal</div>
+        </div>
+      </div>
+
+      <!-- Biological impacts explanations -->
+      <div class="modal-section-title">Blood Sugar Impact</div>
+      <p id="food-modal-desc" style="font-size: 13.5px; line-height: 1.5; color: var(--text-secondary); margin-bottom: 18px;"></p>
+
+      <!-- Alternatives recommendations -->
+      <div id="food-modal-alts-title" class="modal-section-title" style="display: none;">Healthier Alternatives</div>
+      <div id="food-modal-alts-container" class="alt-container"></div>
+    </div>
+  </div>
+
+  <!-- --- MODAL 3: PROFILE ADD & EDIT FORM --- -->
+  <div id="profile-edit-modal" class="modal-overlay">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="profile-modal-title" style="font-size:18px; font-weight:800;">Edit Member</h3>
+        <button id="profile-edit-cancel" class="modal-close-btn" aria-label="Close dialog">&times;</button>
+      </div>
+
+      <form id="profile-edit-form">
+        <!-- member name -->
+        <div class="form-group">
+          <label class="form-label">Full Name</label>
+          <input type="text" id="profile-edit-name" class="form-input" placeholder="e.g. Sarah" required>
+        </div>
+
+        <!-- relationship picker -->
+        <div class="form-group">
+          <label class="form-label">Relationship Tag</label>
+          <select id="profile-edit-rel" class="form-select">
+            <option value="Self">Self</option>
+            <option value="Wife">Wife</option>
+            <option value="Husband">Husband</option>
+            <option value="Father">Father</option>
+            <option value="Mother">Mother</option>
+            <option value="Child">Child</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+
+        <!-- default clinical units -->
+        <div class="form-group">
+          <label class="form-label">Clinical Units Preference</label>
+          <select id="profile-edit-unit" class="form-select">
+            <option value="mg/dL">mg/dL (USA Standard)</option>
+            <option value="mmol/L">mmol/L (International Standard)</option>
+          </select>
+        </div>
+
+        <button type="submit" class="btn-primary" style="margin-top: 10px;">Save Profile Details</button>
+        <button type="button" id="profile-edit-delete-btn" class="btn-primary btn-danger" style="margin-top: 10px; display: none;">Delete Profile</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== HIDDEN PRINTING CONTAINER (PDF logs) ==================== -->
+  <div id="print-area"></div>
+
+  <!-- ==================== SCRIPT FILES ==================== -->
+  <!-- Loaded in structural execution order -->
+  <script src="js/food_db.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/report.js"></script>
+  <script src="js/app.js"></script>
+
+</body>
+</html>
