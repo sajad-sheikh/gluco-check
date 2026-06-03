@@ -10,12 +10,76 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><circle cx=%2250%22 cy=%2250%22 r=%2245%22 fill=%22%2310B981%22/><path d=%22M35 50 L45 60 L65 40%22 fill=%22none%22 stroke=%22white%22 stroke-width=%228%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/></svg>">
   
   <!-- CSS Stylesheet -->
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=1.0.4">
 </head>
 <body>
 
+  <!-- ==================== LOADING SCREEN (while Firebase checks auth) ==================== -->
+  <div id="loading-screen" class="loading-screen">
+    <div class="loading-card">
+      <div class="loading-logo">
+        <svg viewBox="0 0 100 100" style="width:56px;height:56px;">
+          <circle cx="50" cy="50" r="45" fill="#10B981"/>
+          <path d="M35 50 L45 60 L65 40" fill="none" stroke="white" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="loading-spinner"></div>
+      <p style="font-size:14px;font-weight:600;color:var(--text-secondary);margin-top:16px;">Loading your health data…</p>
+    </div>
+  </div>
+
+  <!-- ==================== LOGIN SCREEN (Google Sign-In) ==================== -->
+  <div id="login-screen" class="login-screen" style="display:none;">
+    <div class="login-card">
+      <div class="login-logo">
+        <svg viewBox="0 0 100 100" style="width:72px;height:72px;">
+          <circle cx="50" cy="50" r="45" fill="#10B981"/>
+          <path d="M35 50 L45 60 L65 40" fill="none" stroke="white" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <h1 class="login-title">Aura Glucose</h1>
+      <p class="login-subtitle">Premium Blood Sugar Monitoring for You &amp; Your Family</p>
+
+      <button id="google-signin-btn" class="google-signin-btn" onclick="signInWithGoogle()">
+        <svg style="width:20px;height:20px;flex-shrink:0;" viewBox="0 0 24 24">
+          <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+          <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+          <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
+          <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+        </svg>
+        Continue with Google
+      </button>
+
+      <button id="demo-signin-btn" class="demo-signin-btn" onclick="signInAsGuest()">
+        <svg style="width:20px;height:20px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:2.5;" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
+        </svg>
+        Try Demo Mode (Local Only)
+      </button>
+
+      <p id="login-error" class="login-error" style="display:none;"></p>
+
+      <p class="login-footer">Your data syncs securely across all your devices via Firebase.</p>
+    </div>
+  </div>
+
+  <!-- ==================== MIGRATION BANNER (localStorage → Firestore) ==================== -->
+  <div id="migration-banner" class="migration-banner" style="display:none;">
+    <div class="migration-banner-inner">
+      <div class="migration-text">
+        <strong>📦 Local Data Found</strong>
+        <span>We detected <span id="migration-reading-count">0</span> readings saved in this browser. Import them to your cloud account?</span>
+      </div>
+      <div class="migration-actions">
+        <button id="migration-import-btn" class="btn-primary" style="padding:8px 16px;font-size:12px;">Import to Cloud</button>
+        <button id="migration-dismiss-btn" class="btn-secondary" style="padding:8px 16px;font-size:12px;">Dismiss</button>
+      </div>
+    </div>
+  </div>
+
+
   <!-- ==================== MAIN MOBILE CONTAINER Shell ==================== -->
-  <main id="app-container">
+  <main id="app-container" style="display:none;">
     
     <!-- --- TOP NAVIGATION/HEADER HEADER BAR --- -->
     <header style="padding: 20px 20px 0 20px; flex-shrink: 0;">
@@ -304,15 +368,28 @@
         <div class="card" style="padding: 20px;">
           <h3 style="font-size: 15px; font-weight: 700; margin-bottom: 12px;">Database Operations</h3>
           <div class="btn-row">
-            <button id="settings-demo-data-btn" class="btn-secondary">Reset & Load Demo</button>
-            <button id="settings-clear-data-btn" class="btn-secondary btn-danger">Wipe Local Database</button>
+            <button id="settings-demo-data-btn" class="btn-secondary">Reset &amp; Load Demo</button>
+            <button id="settings-clear-data-btn" class="btn-secondary btn-danger">Wipe All Cloud Data</button>
           </div>
+        </div>
+
+        <!-- Account / Sign Out -->
+        <div class="card" style="padding: 20px;">
+          <h3 style="font-size: 15px; font-weight: 700; margin-bottom: 12px;">Your Account</h3>
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
+            <div class="profile-avatar" id="auth-user-char" style="width:40px;height:40px;font-size:18px;">U</div>
+            <div>
+              <div style="font-weight:700;font-size:14px;" id="auth-user-display">User</div>
+              <div style="font-size:11px;color:var(--text-secondary);">Synced via Google • Firebase Cloud</div>
+            </div>
+          </div>
+          <button class="btn-secondary" style="width:100%;" onclick="signOut()">Sign Out</button>
         </div>
       </div>
     </section>
 
     <!-- --- APP FIXED BOTTOM NAVBAR --- -->
-    <nav id="bottom-navbar">
+    <nav id="bottom-navbar" style="display:none;">
       
       <!-- Nav Dashboard -->
       <button class="nav-item active" data-target="dashboard">
@@ -521,12 +598,18 @@
   <!-- ==================== HIDDEN PRINTING CONTAINER (PDF logs) ==================== -->
   <div id="print-area"></div>
 
-  <!-- ==================== SCRIPT FILES ==================== -->
+  <!-- ==================== FIREBASE SDK (v9 compat) ==================== -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <!-- ==================== APP SCRIPT FILES ==================== -->
   <!-- Loaded in structural execution order -->
-  <script src="js/food_db.js"></script>
-  <script src="js/charts.js"></script>
-  <script src="js/report.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/food_db.js?v=1.0.4"></script>
+  <script src="js/charts.js?v=1.0.4"></script>
+  <script src="js/report.js?v=1.0.4"></script>
+  <script src="js/app.js?v=1.0.4"></script>
+  <script src="js/auth.js?v=1.0.4"></script>
 
 </body>
 </html>
